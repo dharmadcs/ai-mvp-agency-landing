@@ -1,117 +1,94 @@
-# Project Requirements Document: codeguide-starter
-
----
+# Project Requirements Document (PRD)
 
 ## 1. Project Overview
 
-The **codeguide-starter** project is a boilerplate web application that provides a ready-made foundation for any web project requiring secure user authentication and a post-login dashboard. It sets up the common building blocks—sign-up and sign-in pages, API routes to handle registration and login, and a simple dashboard interface driven by static data. By delivering this skeleton, it accelerates development time and ensures best practices are in place from day one.
+We are building a modern, high-impact landing page for an AI MVP agency. This Next.js starter template will be customized into a sleek, single-page site that clearly communicates your AI services, pricing tiers, and invites potential clients to reach out via a contact form. The design will lean on a clean, Linear-inspired aesthetic, with bold typography, ample white space, and smooth animations to keep visitors engaged.
 
-This starter kit is being built to solve the friction developers face when setting up repeated common tasks: credential handling, session management, page routing, and theming. Key objectives include: 1) delivering a fully working authentication flow (registration & login), 2) providing a gated dashboard area upon successful login, 3) establishing a clear, maintainable project structure using Next.js and TypeScript, and 4) demonstrating a clean theming approach with global and section-specific CSS. Success is measured by having an end-to-end login journey in under 200 lines of code and zero runtime type errors.
-
----
+The main purpose is to launch quickly with a polished, professional presence that highlights your agency’s value proposition. Key success criteria include a visually captivating hero section, an immersive 3D-driven services showcase, a dynamic pricing table, and a reliable contact form backed by a lightweight SQLite database. The MVP will exclude user accounts and dashboards, focusing solely on gathering leads and presenting your offerings.
 
 ## 2. In-Scope vs. Out-of-Scope
 
-### In-Scope (Version 1)
-- User registration (sign-up) form with validation
-- User login (sign-in) form with validation
-- Next.js API routes under `/api/auth/route.ts` handling:
-  - Credential validation
-  - Password hashing (e.g., bcrypt)
-  - Session creation or JWT issuance
-- Protected dashboard pages under `/dashboard`:
-  - `layout.tsx` wrapping dashboard content
-  - `page.tsx` rendering static data from `data.json`
-- Global application layout in `/app/layout.tsx`
-- Basic styling via `globals.css` and `dashboard/theme.css`
-- TypeScript strict mode enabled
+In-Scope (Version 1.0):
+- Hero Section with advanced Framer Motion animations and headline copy
+- Interactive Services Section powered by React Three Fiber 3D models
+- Pricing Section with customizable plan tiers and highlight states
+- Contact Form component that submits inquiries to a SQLite database via Drizzle ORM
+- Responsive Navbar linking to each page section
+- Site Footer with social links and copyright notice
+- Styling with Tailwind CSS and headless `shadcn/ui` components
+- Next.js App Router structure in TypeScript
+- API route at `/api/contact` with server-side validation (using Zod) and data persistence
 
-### Out-of-Scope (Later Phases)
-- Integration with a real database (PostgreSQL, MongoDB, etc.)
-- Advanced authentication flows (password reset, email verification, MFA)
-- Role-based access control (RBAC)
-- Multi-tenant or white-label theming
-- Unit, integration, or end-to-end testing suites
-- CI/CD pipeline and production deployment scripts
-
----
+Out-of-Scope (Planned for Later Phases):
+- User authentication or registration flows
+- Protected client dashboard or member area
+- Advanced marketing integrations (e.g., email drip campaigns)
+- CMS or dynamic content editing UI
+- Multi-page routing beyond the single landing page sections
 
 ## 3. User Flow
 
-A new visitor lands on the root URL and sees a welcome page with options to **Sign Up** or **Sign In**. If they choose Sign Up, they fill in their email, password, and hit “Create Account.” The form submits to `/api/auth/route.ts`, which hashes the password, creates a new user session or token, and redirects them to the dashboard. If any input is invalid, an inline error message explains the issue (e.g., “Password too short”).
+When a visitor lands on the agency’s URL, they immediately see the Hero Section: a compelling headline, subheading, and a visually engaging animation that grabs their attention. The top navigation bar remains sticky, allowing them to jump to different sections at any time. As they scroll down, they pass through the 3D-enhanced Services Section where interactive models illustrate key offerings.
 
-Once authenticated, the user is taken to the `/dashboard` route. Here they see a sidebar or header defined by `dashboard/layout.tsx`, and the main panel pulls in static data from `data.json`. They can log out (if that control is present), but otherwise their entire session is managed by server-side cookies or tokens. Returning users go directly to Sign In, submit credentials, and upon success they land back on `/dashboard`. Any unauthorized access to `/dashboard` redirects back to Sign In.
-
----
+Continuing, users encounter the Pricing Section where plan tiers are laid out in a clean, easy-to-compare layout. Each plan highlights features and includes a clear call-to-action. Finally, the user reaches the Contact Form at the bottom. They fill in their name, email, and message, then hit "Submit." Behind the scenes, a POST request goes to the `/api/contact` endpoint, validates the input, stores it in the SQLite database, and displays a success or error message.
 
 ## 4. Core Features
 
-- **Sign-Up Page (`/app/sign-up/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Sign-In Page (`/app/sign-in/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Authentication API (`/app/api/auth/route.ts`)**: Handles both registration and login based on HTTP method, integrates password hashing (bcrypt) and session or JWT logic.
-- **Global Layout (`/app/layout.tsx` + `globals.css`)**: Shared header, footer, and CSS resets across all pages.
-- **Dashboard Layout (`/app/dashboard/layout.tsx` + `dashboard/theme.css`)**: Sidebar or top nav for authenticated flows, section-specific styling.
-- **Dashboard Page (`/app/dashboard/page.tsx`)**: Reads `data.json`, renders it as cards or tables.
-- **Static Data Source (`/app/dashboard/data.json`)**: Example dataset to demo dynamic rendering.
-- **TypeScript Configuration**: `tsconfig.json` with strict mode and path aliases (if any).
-
----
+- **HeroSection Component**: Full-width banner with headline, subheadline, and motion-based entrance/hover effects (Framer Motion).
+- **ServicesSection Component**: Interactive 3D scene using React Three Fiber; models animate on scroll or hover.
+- **PricingSection Component**: Responsive pricing cards, highlight popular plan, toggle between monthly/yearly.
+- **ContactForm Component**: Text inputs for name, email, message; client-side validation; POST to `/api/contact`.
+- **Contact API Route**: `/app/api/contact/route.ts` handles `POST`, uses Zod for validation, inserts into SQLite via Drizzle ORM, returns JSON status.
+- **Navbar Component**: Responsive header with links to `#hero`, `#services`, `#pricing`, `#contact`.
+- **Footer Component**: Social icons, copyright text, consistent across mobile/desktop.
 
 ## 5. Tech Stack & Tools
 
-- **Framework**: Next.js (App Router) for file-based routing, SSR/SSG, and API routes.
-- **Language**: TypeScript for type safety.
-- **UI Library**: React 18 for component-based UI.
-- **Styling**: Plain CSS via `globals.css` (global reset) and `theme.css` (sectional styling). Can easily migrate to CSS Modules or Tailwind in the future.
-- **Backend**: Node.js runtime provided by Next.js API routes.
-- **Password Hashing**: bcrypt (npm package).
-- **Session/JWT**: NextAuth.js or custom JWT logic (to be decided in implementation).
-- **IDE & Dev Tools**: VS Code with ESLint, Prettier extensions. Optionally, Cursor.ai for AI-assisted coding.
+Frontend:
+- Next.js (App Router) with TypeScript
+- React & React DOM
+- Tailwind CSS for utility-first styling
+- shadcn/ui for unstyled, accessible UI primitives
+- Framer Motion for animations
+- React Three Fiber (`@react-three/fiber`) and drei (`@react-three/drei`) for 3D
 
----
+Backend & Data:
+- Node.js (v18+)
+- Drizzle ORM with better-sqlite3 driver for SQLite database
+- Zod for request body validation
+- Next.js API Routes for serverless functions
+
+Dev Tools & IDE:
+- VS Code (or any modern IDE)
+- Extensions: ESLint, Prettier, Tailwind CSS IntelliSense
+- Optional AI assistant plugin: Windsurf or Cursor
 
 ## 6. Non-Functional Requirements
 
-- **Performance**: Initial page load under 200 ms on a standard broadband connection. API responses under 300 ms.
-- **Security**:
-  - HTTPS only in production.
-  - Proper CORS, CSRF protection for API routes.
-  - Secure password storage (bcrypt with salt).
-  - No credentials or secrets checked into version control.
-- **Scalability**: Structure must support adding database integration, caching layers, and advanced auth flows without rewiring core app.
-- **Usability**: Forms should give real-time feedback on invalid input. Layout must be responsive (mobile > 320 px).
-- **Maintainability**: Code must adhere to TypeScript strict mode. Linting & formatting enforced by ESLint/Prettier.
-
----
+- **Performance**: First Contentful Paint (FCP) under 1.5s on 3G; keep JS bundle < 200 KB gzip
+- **Security**: Sanitize and validate all form inputs; no open redirects or injection vectors
+- **Reliability**: API route success rate ≥ 99%; handle DB file locks gracefully
+- **Accessibility**: WCAG 2.1 AA compliance; keyboard focus states; ARIA labels on form fields
+- **Responsiveness**: Layout adapts from 320px to 4K resolutions fluidly
+- **Usability**: Clear CTA buttons; form error states and success confirmation
 
 ## 7. Constraints & Assumptions
 
-- **No Database**: Dashboard uses only `data.json`; real database integration is deferred.
-- **Node Version**: Requires Node.js >= 14.
-- **Next.js Version**: Built on Next.js 13+ App Router.
-- **Authentication**: Assumes availability of bcrypt or NextAuth.js at implementation time.
-- **Hosting**: Targets serverless or Node.js-capable hosting (e.g., Vercel, Netlify).
-- **Browser Support**: Modern evergreen browsers; no IE11 support required.
-
----
+- The site is static-first but uses serverless API routes for contact form
+- SQLite is appropriate for low-to-medium traffic; no heavy concurrency expected
+- Better-sqlite3 library is compatible with the deployment platform
+- Environment variables (e.g., DATABASE_URL) will be set in `.env`
+- No third-party auth or user sessions required initially
+- 3D assets are optimized and under 1 MB each
 
 ## 8. Known Issues & Potential Pitfalls
 
-- **Static Data Limitation**: `data.json` is only for demo. A real API or database will be needed to avoid stale data.
-  *Mitigation*: Define a clear interface for data fetching so swapping to a live endpoint is trivial.
-
-- **Global CSS Conflicts**: Using global styles can lead to unintended overrides.
-  *Mitigation*: Plan to migrate to CSS Modules or utility-first CSS in Phase 2.
-
-- **API Route Ambiguity**: Single `/api/auth/route.ts` handling both sign-up and sign-in could get complex.
-  *Mitigation*: Clearly branch on HTTP method (`POST /register` vs. `POST /login`) or split into separate files.
-
-- **Lack of Testing**: No test suite means regressions can slip in.
-  *Mitigation*: Build a minimal Jest + React Testing Library setup in an early iteration.
-
-- **Error Handling Gaps**: Client and server must handle edge cases (network failures, malformed input).
-  *Mitigation*: Define a standard error response schema and show user-friendly messages.
+- **3D Performance**: Large models can slow down rendering on low-end devices. Mitigation: use Draco compression, lazy load with React.lazy or dynamic imports.
+- **SQLite Concurrency**: Simultaneous writes can lock the DB. Mitigation: queue writes or switch to a managed DB if scale demands.
+- **Form Spam**: Without CAPTCHA, bots could submit junk. Mitigation: add honeypot field or lightweight CAPTCHA later.
+- **Bundle Size**: Framer Motion and Three.js can bloat JS. Mitigation: use code splitting and tree shaking.
+- **Cross-Browser Animations**: Some CSS or motion APIs vary. Mitigation: test on major browsers and provide fallbacks.
 
 ---
 
-This PRD should serve as the single source of truth for the AI model or any developer generating the next set of technical documents: Tech Stack Doc, Frontend Guidelines, Backend Structure, App Flow, File Structure, and IDE Rules. It contains all functional and non-functional requirements with no ambiguity, enabling seamless downstream development.
+This PRD captures all the essentials needed for an AI model to generate subsequent technical documents, ensuring no ambiguity in features, tech choices, or user flows. All future architecture, styling, and dev guidelines can be derived directly from this reference.

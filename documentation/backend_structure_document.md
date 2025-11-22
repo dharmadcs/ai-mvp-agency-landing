@@ -1,179 +1,184 @@
 # Backend Structure Document
 
-This document outlines the backend architecture, hosting, and infrastructure for the **codeguide-starter** project. It uses plain language so anyone can understand how the backend is set up and how it supports the application.
+This document outlines the backend architecture, database setup, API design, hosting, infrastructure, security, and maintenance practices for the **ai-mvp-agency-landing** project. It’s written in everyday language so anyone can understand how the backend works.
 
 ## 1. Backend Architecture
 
-- **Framework and Design Pattern**
-  - We use **Next.js API Routes** to handle all server-side logic. These routes live alongside the frontend code in the same repository, making development and deployment simpler.
-  - The backend follows a **layered pattern**:
-    1. **API Layer**: Receives requests (login, registration, data fetch).  
-    2. **Service Layer**: Contains the core business logic (user validation, password hashing).  
-    3. **Data Access Layer**: Talks to the database via a simple ORM (e.g., Prisma or TypeORM).
+Overall Architecture:
 
-- **Scalability**
-  - Stateless API routes can scale horizontally—new instances can spin up on demand.  
-  - We can add caching or a message queue (e.g., Redis or RabbitMQ) without changing the core code.
+- Built on **Next.js** using the App Router and built-in API routes.
+- Uses **TypeScript** for type safety and fewer runtime errors.
+- Organizes code into three main areas:
+  • `/app` for pages and API routes
+  • `/components` for UI pieces and shared logic
+  • `/db` for database connection and schema definitions
 
-- **Maintainability**
-  - Code for each feature is grouped by route (authentication, dashboard).  
-  - A service layer separates complex logic from request handling.
+Design Patterns & Frameworks:
 
-- **Performance**
-  - Lightweight Node.js handlers keep response times low.  
-  - Future use of database connection pooling and Redis for caching repeated queries.
+- **API Routes**: Next.js functions under `/app/api` handle HTTP requests (for example, the contact form submission).
+- **ORM Layer**: Drizzle ORM acts as a middle layer between JavaScript and the database, ensuring queries match your TypeScript definitions.
+- **Separation of Concerns**: UI, routing, and data logic are kept in separate folders, making the code easier to understand and extend.
+
+Scalability, Maintainability & Performance:
+
+- **Serverless Functions**: Each API route runs in its own lightweight environment, so traffic spikes can be spread across many instances.
+- **Modular Code**: Adding or changing features (like more API routes or new database tables) won’t require reworking unrelated files.
+- **Type Safety**: TypeScript and Drizzle ORM reduce bugs and speed up future changes.
 
 ## 2. Database Management
 
-- **Database Choice**
-  - We recommend **PostgreSQL** for structured data and reliable transactions.  
-  - In-memory caching can be added later with **Redis** for session tokens or frequently read data.
+Technologies Used:
 
-- **Data Storage and Access**
-  - Use an ORM like **Prisma** or **TypeORM** to map JavaScript/TypeScript objects to database tables.
-  - Connection pooling ensures efficient use of database connections under load.
-  - Migrations track schema changes over time, keeping development, staging, and production in sync.
+- **SQLite** (for data storage) via the `better-sqlite3` driver.
+- **Drizzle ORM** for defining tables and running queries in a type-safe way.
 
-- **Data Practices**
-  - Passwords are never stored in plain text—they are salted and hashed with **bcrypt** before saving.
-  - All outgoing data is typed and validated to prevent malformed records.
+Data Structure & Access:
+
+- A single table (`contact_submissions`) holds messages from the landing-page contact form.
+- The `/db/index.ts` file reads the `DATABASE_URL` environment variable (pointing to a `.sqlite` file) and initializes Drizzle.
+- All reads and writes go through Drizzle’s API. This ensures your code always matches the defined schema and prevents SQL mistakes.
+
+Data Management Practices:
+
+- **Environment Variables**: The path to the SQLite file is stored in `.env` (e.g., `DATABASE_URL=./data/db.sqlite`).
+- **Type-Safe Queries**: Drizzle’s generated types make sure you don’t accidentally read or write a wrong column.
+- **Migration Ready**: If you outgrow SQLite, you can swap in PostgreSQL by changing a few connection settings and keeping the same Drizzle schema.
 
 ## 3. Database Schema
 
-### Human-Readable Format
+Human-Readable Overview:
 
-- **Users**
-  - **id**: Unique identifier  
-  - **email**: User’s email address (unique)  
-  - **password_hash**: Securely hashed password  
-  - **created_at**: Account creation timestamp
+- Table Name: **contact_submissions**
+- Columns:
+  • `id`: Unique identifier for each message
+  • `name`: Sender’s name
+  • `email`: Sender’s email address
+  • `message`: The content of the inquiry
+  • `created_at`: Timestamp when the message was received
 
-- **Sessions**
-  - **id**: Unique session record  
-  - **user_id**: Links to a user  
-  - **token**: Random string for authentication  
-  - **expires_at**: When the token stops working  
-  - **created_at**: When the session was created
+SQL Definition (works in SQLite and PostgreSQL):
 
-- **DashboardItems** *(optional for dynamic data)*
-  - **id**: Unique record  
-  - **title**: Item title  
-  - **content**: Item details  
-  - **created_at**: When the item was added
-
-### SQL Schema (PostgreSQL)
 ```sql
--- Users table
-CREATE TABLE users (
-  id SERIAL PRIMARY KEY,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+CREATE TABLE contact_submissions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT    NOT NULL,
+  email       TEXT    NOT NULL,
+  message     TEXT    NOT NULL,
+  created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
-
--- Sessions table
-CREATE TABLE sessions (
-  id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  token VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
--- Dashboard items table
-CREATE TABLE dashboard_items (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  content TEXT,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-```  
+```
 
 ## 4. API Design and Endpoints
 
-- **Approach**: We follow a **RESTful** style, grouping related endpoints under `/api` directories.
+Approach:
 
-- **Key Endpoints**
-  - `POST /api/auth/register`  
-    • Accepts `{ email, password }`  
-    • Creates a new user and issues a session token  
-  - `POST /api/auth/login`  
-    • Accepts `{ email, password }`  
-    • Verifies credentials and returns a session token  
-  - `POST /api/auth/logout`  
-    • Invalidates the session token on the server  
-  - `GET /api/dashboard/data`  
-    • Requires a valid session  
-    • Returns user-specific data or dashboard items  
+- Follows a simple **RESTful** pattern.
+- All backend communication happens over JSON.
 
-- **Communication**
-  - Frontend sends JSON requests; backend replies with JSON and appropriate HTTP status codes.  
-  - Protected routes check for a valid session token (in cookies or Authorization header).
+Key Endpoint:
+
+- **POST /api/contact**
+  • Purpose: Receive form submissions from the landing page.
+  • Input: JSON body with `name`, `email`, and `message`.
+  • Process:
+    1. Validate input (using a library like Zod).
+    2. Insert a new row into `contact_submissions` via Drizzle.
+    3. Return a success or error response.
+  • Output: `{ success: true }` or an error description.
+
+Possible Future Endpoints:
+
+- **GET /api/contact**: Retrieve all submissions (protected).
+- **GET /api/health**: Simple health check for uptime monitoring.
 
 ## 5. Hosting Solutions
 
-- **Cloud Provider**:  
-  - **Vercel** (recommended) offers seamless Next.js deployments, auto-scaling, and built-in CDN.  
-  - Alternatively, **Netlify** or any Node.js-capable host will work.
+Chosen Environment:
 
-- **Benefits**
-  - **Reliability**: Global servers and failover across regions.  
-  - **Scalability**: Auto-scale serverless functions based on traffic.  
-  - **Cost-Effectiveness**: Pay-per-use model means low cost for small projects.
+- **Vercel** (the platform made by the creators of Next.js)
+
+Benefits:
+
+- **Zero Configuration**: Deploy your Next.js app directly from GitHub with one click.
+- **Auto Scaling**: Serverless functions automatically scale to handle traffic spikes.
+- **Global Edge Network**: Static assets and responses are cached worldwide for fast page loads.
+- **Built-In CI/CD**: Every commit triggers a fresh build and deployment, making updates painless.
+
+Alternative for Production-Grade Database:
+
+- While SQLite is perfect for small projects, you can switch to a managed **PostgreSQL** service (e.g., Vercel Postgres, PlanetScale, or AWS RDS) with minimal code changes.
 
 ## 6. Infrastructure Components
 
-- **Load Balancer**
-  - Provided by the hosting platform—distributes API requests across function instances.
+Load Balancing & Routing:
 
-- **CDN (Content Delivery Network)**
-  - Vercel’s global edge network caches static assets (CSS, JS, images) for faster page loads.
+- Handled automatically by Vercel’s edge network—no manual configuration needed.
 
-- **Caching**
-  - **Redis** (optional) for session storage or caching dashboard queries to reduce database load.
+Caching & CDN:
 
-- **Object Storage**
-  - For file uploads or backups, integrate with AWS S3 or similar services.
+- **Automatic Asset Caching**: CSS, JavaScript bundles, and images live on Vercel’s CDN.
+- **ISR (Incremental Static Regeneration)**: Although mainly used for pages, it can be extended to cache API responses if needed.
 
-- **Message Queue**
-  - In future, use **RabbitMQ** or **Kafka** for background tasks (e.g., email notifications).
+Local Caching (Optional):
+
+- You could add a Redis or in-memory cache for frequently accessed data (not used in the MVP).
+
+Static File Storage:
+
+- The SQLite file sits on Vercel’s read/write filesystem during each function invocation. For more stable storage, consider using an external database or object store.
 
 ## 7. Security Measures
 
-- **Authentication & Authorization**
-  - Passwords hashed with **bcrypt** and salted.  
-  - Session tokens stored in secure, HttpOnly cookies or Authorization headers.  
-  - Protected endpoints verify tokens before proceeding.
+Authentication & Authorization:
 
-- **Data Encryption**
-  - **HTTPS/TLS** encrypts data in transit.  
-  - Database connections use SSL to encrypt data between the app and the database.
+- This landing-page MVP doesn’t require user accounts. However, the starter kit includes **Better Auth**, which can be enabled later for protected routes.
 
-- **Input Validation**
-  - Every incoming request is validated (e.g., valid email format, password length) to prevent SQL injection or other attacks.
+Input Validation:
 
-- **Web Security Best Practices**
-  - Enable **CORS** policies to limit allowed origins.  
-  - Use **CSRF tokens** or same-site cookies to prevent cross-site requests.  
-  - Set secure headers with **Helmet** or a similar middleware.
+- **Zod** (or a similar schema validation library) ensures only valid data enters your database.
+
+Transport Security:
+
+- All traffic over HTTPS by default on Vercel.
+
+Secrets Management:
+
+- Sensitive data (like the database URL) lives in environment variables—never in source control.
+
+Rate Limiting & Abuse Prevention (Optional):
+
+- Can be added via middleware or third-party services (e.g., Cloudflare Rate Limiting).
+
+Encryption at Rest:
+
+- While SQLite files aren’t encrypted by default, you can move to an encrypted database service if needed.
 
 ## 8. Monitoring and Maintenance
 
-- **Performance Monitoring**
-  - Integrate **Sentry** or **LogRocket** for real-time crash reporting and performance tracing.  
-  - Use Vercel’s built-in analytics to track request latencies and error rates.
+Logging & Error Tracking:
 
-- **Logging**
-  - Structured logs (JSON) for all API requests and errors, shipped to a log management service like **Datadog** or **Logflare**.
+- Use `console` logs for basic debugging.
+- Integrate with **Sentry** or **LogRocket** for real-time error alerts and performance monitoring.
 
-- **Health Checks**
-  - Define a `/health` endpoint that returns a 200 status if the service is up and the database is reachable.
+Health Checks:
 
-- **Maintenance Strategies**
-  - Automated migrations run on deploy to keep the database schema up to date.  
-  - Scheduled dependency audits and security scans (e.g., `npm audit`).
-  - Regular backups of the database (daily or weekly depending on usage).
+- Implement a lightweight `/api/health` endpoint to let uptime services (like UptimeRobot) ping your app.
+
+Automated Backups:
+
+- If you migrate to PostgreSQL, configure daily backups via your database host.
+
+Dependency Updates:
+
+- Use tools like **Dependabot** or **Renovate** to keep libraries—Next.js, Drizzle, and others—up to date.
 
 ## 9. Conclusion and Overall Backend Summary
 
-The backend for **codeguide-starter** is built on Next.js API Routes and Node.js, paired with PostgreSQL for data and optional Redis for caching. It follows a clear layered architecture that keeps code easy to maintain and extend. With RESTful endpoints for authentication and data, secure practices like password hashing and HTTPS, and hosting on Vercel for scalability and global performance, this setup meets the project’s goals for a fast, secure, and developer-friendly foundation. Future enhancements—such as background job queues, advanced monitoring, or richer data models—can be added without disrupting the core structure.
+The backend for **ai-mvp-agency-landing** is built on a modern, serverless-friendly stack that balances simplicity and power. Key highlights:
+
+- **Next.js API routes** provide a straightforward way to handle form submissions.
+- **Drizzle ORM + SQLite** delivers a type-safe, zero-extra-configuration database experience for MVPs.
+- **Vercel hosting** offers global performance, automatic scaling, and seamless deployments.
+- **Security and monitoring** practices safeguard data and keep the system healthy.
+
+This setup meets the project’s goals by giving you a reliable contact form backend that’s easy to maintain, extend, and migrate to more robust services as your needs grow.

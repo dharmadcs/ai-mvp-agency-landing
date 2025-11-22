@@ -1,14 +1,20 @@
 flowchart TD
-  Start[Landing Page]
-  SignUpPage[Sign Up Page]
-  SignInPage[Sign In Page]
-  AuthAPI[Authentication API Endpoint]
-  DashboardPage[Dashboard Page]
-  Start -->|Select Sign Up| SignUpPage
-  Start -->|Select Sign In| SignInPage
-  SignUpPage -->|Submit Credentials| AuthAPI
-  SignInPage -->|Submit Credentials| AuthAPI
-  AuthAPI -->|Success| DashboardPage
-  AuthAPI -->|Error| SignUpPage
-  AuthAPI -->|Error| SignInPage
-  DashboardPage -->|Click Logout| Start
+    A[User] --> B[Landing Page]
+    B --> C[Hero Section]
+    B --> D[Services Section]
+    B --> E[Pricing Section]
+    B --> F[Contact Section]
+    C --> G[Hero Animation]
+    D --> H[3D Services]
+    F --> I[Contact Form]
+    I --> J[Submit Form]
+    J --> K[API Route]
+    K --> L[Validate Data]
+    L --> M[Insert into SQLite DB]
+    M --> N[Return Response]
+    N --> O[Display Message]
+    A --> P[SignIn]
+    P --> Q[Auth Validation]
+    Q --> R{Valid Credentials}
+    R -->|Yes| S[Dashboard]
+    R -->|No| T[Error Message]
