@@ -19,9 +19,9 @@ const parkinsans = Parkinsans({
 });
 
 export const metadata: Metadata = {
-  title: "Codeguide Starter Fullstack",
+  title: "AI MVP Agency - Solusi AI untuk MVP Development",
   description:
-    "A modern Next.js starter with TypeScript, TailwindCSS, shadcn/ui, Better Auth, and Drizzle ORM",
+    "Agency spesialis pembuatan MVP dengan teknologi AI. Solusi end-to-end untuk startup dan enterprise dengan machine learning, NLP, dan computer vision.",
 };
 
 export default function RootLayout({
